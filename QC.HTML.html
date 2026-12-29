@@ -1,0 +1,664 @@
+<!-- ... existing code ... -->
+            <!-- Navigation Tabs -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
+                <nav class="flex space-x-1 sm:space-x-4 py-1" aria-label="Tabs">
+                    <button onclick="switchTab('ai-reader')" id="tab-ai-reader" class="tab-btn whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center space-x-2 bg-brand-50 text-brand-700">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>AI Pembaca Gambar</span>
+                    </button>
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Dashboard & Kurva S</span>
+                    </button>
+                    <button onclick="switchTab('field')" id="tab-field" class="tab-btn whitespace-nowrap px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
+                        <i class="fa-solid fa-trowel-bricks"></i>
+                        <span>Laporan Lapangan</span>
+                    </button>
+<!-- ... existing code ... -->
+            <!-- Toast Notification Banner -->
+            <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+            <!-- ==================== TAB 0: AI PEMBACA GAMBAR PROYEK ==================== -->
+            <section id="view-ai-reader" class="space-y-6">
+                <!-- Header Banner -->
+                <div class="bg-gradient-to-r from-brand-800 to-brand-600 text-white p-5 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center space-x-1.5 bg-white/15 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-2">
+                            <i class="fa-solid fa-sparkles"></i>
+                            <span>Berbasis AI Vision (Gemini API)</span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold">Upload &amp; AI Pembaca Gambar Proyek</h2>
+                        <p class="text-xs sm:text-sm text-blue-100 mt-0.5">Unggah denah, isometrik, atau foto progres lapangan. Sistem akan membaca volume dan membagi status <strong>Terinspeksi</strong>, <strong>Belum Terinspeksi</strong>, dan <strong>On Progress</strong> secara otomatis.</p>
+                    </div>
+                    <div class="text-xs bg-white/10 border border-white/20 rounded-xl p-3 shrink-0">
+                        <div class="font-semibold text-blue-100 mb-1"><i class="fa-solid fa-circle-info mr-1"></i>Alur Otomatis</div>
+                        <div class="text-[11px] text-white/90">1. Upload Gambar → 2. Analisis AI → 3. Edit Volume → 4. Terapkan ke Kurva S &amp; QC</div>
+                    </div>
+                </div>
+
+                <!-- Upload & Context Form -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Left: Dropzone -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="text-sm font-bold text-slate-900">1. Upload Gambar Kerja / Foto Lapangan</h3>
+                        <div id="ai-dropzone" onclick="document.getElementById('ai-image-input').click()"
+                             ondragover="event.preventDefault(); this.classList.add('border-brand-500', 'bg-brand-50')"
+                             ondragleave="this.classList.remove('border-brand-500', 'bg-brand-50')"
+                             ondrop="handleAIDrop(event)"
+                             class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-brand-500 hover:bg-brand-50/40 transition flex flex-col items-center justify-center min-h-[220px]">
+                            <input type="file" id="ai-image-input" accept="image/png, image/jpeg, image/webp" class="hidden" onchange="handleAIImageSelect(event)">
+                            <div id="ai-upload-placeholder" class="space-y-2">
+                                <div class="w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto text-xl">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <div class="text-sm font-semibold text-slate-800">Klik atau seret gambar ke sini</div>
+                                <div class="text-xs text-slate-400">Mendukung format PNG, JPG, WEBP (Denah, Isometrik, atau Foto Lapangan)</div>
+                            </div>
+                            <div id="ai-image-preview-wrap" class="hidden w-full">
+                                <img id="ai-image-preview" src="" alt="Preview Gambar" class="max-h-64 mx-auto rounded-lg border border-slate-200 shadow-sm object-contain">
+                                <p id="ai-image-filename" class="text-xs font-semibold text-slate-600 mt-2"></p>
+                                <span class="inline-block text-[11px] text-brand-600 hover:underline mt-1">Klik untuk mengganti gambar</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Metadata & Action -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-bold text-slate-900">2. Informasi &amp; Konteks Gambar</h3>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Disiplin Pekerjaan</label>
+                                <select id="ai-discipline" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none">
+                                    <option value="Civil">Sipil (Civil)</option>
+                                    <option value="Piping">Piping &amp; Mechanical</option>
+                                    <option value="Electrical">Electrical</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Konteks / Area (Opsional)</label>
+                                <textarea id="ai-context" rows="3" placeholder="Misal: Area Trafo Room Grid 9C, Pondasi Pile Cap P1, Pipe Rack Section B..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2">
+                            <button id="btn-analyze-ai" onclick="analyzeImageWithAI()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Analisis Gambar dengan AI</span>
+                            </button>
+                            <button onclick="loadDemoAIResult()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                <i class="fa-solid fa-flask mr-1"></i> Coba Simulasi Data AI
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Loading State -->
+                <div id="ai-loading" class="hidden bg-white p-8 rounded-xl border border-brand-200 shadow-sm text-center space-y-3">
+                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-brand-600"></i>
+                    <div class="text-sm font-bold text-slate-800">AI sedang membaca gambar &amp; menghitung estimasi volume...</div>
+                    <p class="text-xs text-slate-500">Mohon tunggu beberapa detik hingga ekstraksi status inspeksi selesai.</p>
+                </div>
+
+                <!-- AI Results Section -->
+                <div id="ai-results-section" class="hidden space-y-6">
+                    <!-- Summary KPI + Donut Chart -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <!-- Terinspeksi -->
+                            <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-emerald-700 mb-2">
+                                    <span class="text-xs font-bold uppercase">Sudah Terinspeksi</span>
+                                    <i class="fa-solid fa-circle-check text-emerald-500"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-emerald-600" id="ai-kpi-inspected-pct">0%</div>
+                                <div class="text-xs text-slate-600 font-medium mt-1" id="ai-kpi-inspected-vol">Vol: 0</div>
+                                <div class="w-full bg-emerald-100 h-2 rounded-full mt-2 overflow-hidden">
+                                    <div id="ai-bar-inspected" class="bg-emerald-500 h-full rounded-full transition-all" style="width:0%"></div>
+                                </div>
+                            </div>
+                            <!-- Belum Terinspeksi -->
+                            <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-amber-700 mb-2">
+                                    <span class="text-xs font-bold uppercase">Belum Terinspeksi</span>
+                                    <i class="fa-solid fa-clock text-amber-500"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-amber-600" id="ai-kpi-uninspected-pct">0%</div>
+                                <div class="text-xs text-slate-600 font-medium mt-1" id="ai-kpi-uninspected-vol">Vol: 0</div>
+                                <div class="w-full bg-amber-100 h-2 rounded-full mt-2 overflow-hidden">
+                                    <div id="ai-bar-uninspected" class="bg-amber-500 h-full rounded-full transition-all" style="width:0%"></div>
+                                </div>
+                            </div>
+                            <!-- On Progress -->
+                            <div class="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-blue-700 mb-2">
+                                    <span class="text-xs font-bold uppercase">On Progress</span>
+                                    <i class="fa-solid fa-person-digging text-blue-500"></i>
+                                </div>
+                                <div class="text-2xl font-extrabold text-blue-600" id="ai-kpi-progress-pct">0%</div>
+                                <div class="text-xs text-slate-600 font-medium mt-1" id="ai-kpi-progress-vol">Vol: 0</div>
+                                <div class="w-full bg-blue-100 h-2 rounded-full mt-2 overflow-hidden">
+                                    <div id="ai-bar-progress" class="bg-blue-500 h-full rounded-full transition-all" style="width:0%"></div>
+                                </div>
+                            </div>
+                            <!-- Stacked Summary Bar -->
+                            <div class="sm:col-span-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="flex justify-between items-center text-xs font-bold text-slate-700 mb-2">
+                                    <span>Proporsi Gabungan Volume &amp; Status Inspeksi</span>
+                                    <span id="ai-total-items-label" class="text-slate-500 font-normal">0 item teridentifikasi</span>
+                                </div>
+                                <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
+                                    <div id="ai-stack-inspected" class="bg-emerald-500 h-full transition-all duration-500" style="width:0%" title="Terinspeksi"></div>
+                                    <div id="ai-stack-uninspected" class="bg-amber-500 h-full transition-all duration-500" style="width:0%" title="Belum Terinspeksi"></div>
+                                    <div id="ai-stack-progress" class="bg-blue-500 h-full transition-all duration-500" style="width:0%" title="On Progress"></div>
+                                </div>
+                                <p id="ai-qc-summary-note" class="text-xs text-slate-600 mt-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100"></p>
+                            </div>
+                        </div>
+
+                        <!-- Donut Chart -->
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Distribusi Status (%)</h4>
+                            <div class="relative h-48 w-full max-w-[200px]">
+                                <canvas id="aiDonutChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editable Extracted Table -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Rincian Item &amp; Volume Hasil Pembacaan Gambar (Dapat Diedit)</h3>
+                                <p class="text-xs text-slate-500">Sesuaikan volume, satuan, atau status inspeksi jika diperlukan sebelum diterapkan ke proyek.</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="addAIItemRow()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                    <i class="fa-solid fa-plus mr-1"></i> Tambah Item
+                                </button>
+                                <button onclick="applyAIResultsToProject()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
+                                    <i class="fa-solid fa-check-double mr-1.5"></i> Terapkan ke Progres &amp; Notifikasi QC
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                                        <th class="p-2.5">Elemen / Item Pekerjaan</th>
+                                        <th class="p-2.5 w-28">Volume</th>
+                                        <th class="p-2.5 w-24">Satuan</th>
+                                        <th class="p-2.5 w-44">Status Inspeksi</th>
+                                        <th class="p-2.5 w-24 text-center">Progres (%)</th>
+                                        <th class="p-2.5">Catatan / Checklist QC</th>
+                                        <th class="p-2.5 w-10 text-center">Hapus</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ai-items-tbody" class="divide-y divide-slate-100">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 1: DASHBOARD & KURVA S ==================== -->
+            <section id="view-dashboard" class="hidden space-y-6">
+<!-- ... existing code ... -->
+                    <!-- Pending QC Inspections -->
+                    <div onclick="switchTab('qc')" class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm cursor-pointer hover:bg-amber-50/50 transition">
+                        <div class="flex items-center justify-between text-amber-700 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Inspeksi QC</span>
+                            <i class="fa-solid fa-bell text-amber-500"></i>
+                        </div>
+                        <div class="text-2xl font-extrabold text-amber-600" id="kpi-qc-pending">0</div>
+                        <div class="text-[11px] text-amber-700/80 mt-1">Notifikasi pending inspeksi</div>
+                    </div>
+
+                    <!-- Active Risks -->
+                    <div onclick="switchTab('risk')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:bg-slate-50 transition">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Risiko Aktif</span>
+                            <i class="fa-solid fa-shield-halved text-red-500"></i>
+                        </div>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="px-2 py-0.5 text-xs font-bold rounded bg-red-100 text-red-700" id="kpi-risk-high">0 H</span>
+                            <span class="px-2 py-0.5 text-xs font-bold rounded bg-amber-100 text-amber-700" id="kpi-risk-med">0 M</span>
+                            <span class="px-2 py-0.5 text-xs font-bold rounded bg-emerald-100 text-emerald-700" id="kpi-risk-low">0 L</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-2">Klik untuk detail mitigasi</div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Status Inspeksi Global -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-bold text-emerald-800 uppercase">Sudah Terinspeksi (QC Approved)</div>
+                            <div class="text-xl font-extrabold text-emerald-700 mt-0.5" id="dash-inspected-pct">0%</div>
+                        </div>
+                        <i class="fa-solid fa-circle-check text-2xl text-emerald-500"></i>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-bold text-amber-800 uppercase">Belum Terinspeksi (Pending QC)</div>
+                            <div class="text-xl font-extrabold text-amber-700 mt-0.5" id="dash-uninspected-pct">0%</div>
+                        </div>
+                        <i class="fa-solid fa-hourglass-half text-2xl text-amber-500"></i>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] font-bold text-blue-800 uppercase">On Progress (Berjalan)</div>
+                            <div class="text-xl font-extrabold text-blue-700 mt-0.5" id="dash-onprogress-pct">0%</div>
+                        </div>
+                        <i class="fa-solid fa-gears text-2xl text-blue-500"></i>
+                    </div>
+                </div>
+
+                <!-- S-Curve Chart & Discipline Breakdown -->
+<!-- ... existing code ... -->
+        // --- 2. STATE MANAGEMENT ---
+        let appData = JSON.parse(localStorage.getItem('sim_qc_data')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+        if (!appData.uploadedDrawings) appData.uploadedDrawings = [];
+        let currentDashboardFilter = 'ALL';
+        let currentFieldDiscipline = 'Civil';
+        let sCurveChartInstance = null;
+        let aiDonutChartInstance = null;
+        let currentAIImageBase64 = null;
+        let currentAIImageMime = null;
+        let currentAIImageName = '';
+        let currentAIAnalysis = null;
+// ... existing code ...
+        // --- 4. TAB NAVIGATION ---
+        function switchTab(tabName) {
+            ['ai-reader', 'dashboard', 'field', 'qc', 'risk'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                if (view) view.classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                if (btn) {
+                    btn.classList.remove('bg-brand-50', 'text-brand-700', 'font-semibold');
+                    btn.classList.add('text-slate-600', 'font-medium');
+                }
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-brand-50', 'text-brand-700', 'font-semibold');
+            activeBtn.classList.remove('text-slate-600', 'font-medium');
+
+            if (tabName === 'dashboard') {
+                renderSCurve();
+            }
+        }
+// ... existing code ...
+            // Risks count
+            let high = 0, med = 0, low = 0;
+            appData.risks.forEach(r => {
+                const score = r.prob * r.impact;
+                if (score >= 12) high++;
+                else if (score >= 6) med++;
+                else low++;
+            });
+            document.getElementById('kpi-risk-high').textContent = `${high} H`;
+            document.getElementById('kpi-risk-med').textContent = `${med} M`;
+            document.getElementById('kpi-risk-low').textContent = `${low} L`;
+
+            // Global inspection breakdown on Dashboard
+            const approvedCount = appData.qcNotifications.filter(n => n.status === 'Approved').length;
+            const totalNotif = appData.qcNotifications.length || 1;
+            const inspectedPct = Math.round((approvedCount / totalNotif) * 100);
+            const uninspectedPct = Math.round((pendingCount / totalNotif) * 100);
+            const onProgPct = Math.max(0, 100 - inspectedPct - uninspectedPct);
+            const elInsp = document.getElementById('dash-inspected-pct');
+            if (elInsp) {
+                elInsp.textContent = `${inspectedPct}%`;
+                document.getElementById('dash-uninspected-pct').textContent = `${uninspectedPct}%`;
+                document.getElementById('dash-onprogress-pct').textContent = `${onProgPct}%`;
+            }
+        }
+// ... existing code ...
+                    <h2 class="text-lg font-bold text-blue-900 border-b-2 border-blue-900 pb-2 mb-4">LAMPIRAN 3: MATRIKS MANAJEMEN RISIKO</h2>
+                    <table class="w-full border-collapse border border-slate-300 text-[11px]">
+                        <thead>
+                            <tr class="bg-slate-100">
+                                <th class="border border-slate-300 p-2 text-left">Disiplin / Kategori</th>
+                                <th class="border border-slate-300 p-2 text-left">Deskripsi Risiko</th>
+                                <th class="border border-slate-300 p-2 text-center">Skor</th>
+                                <th class="border border-slate-300 p-2 text-left">Mitigasi &amp; PIC</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${appData.risks.map(r => `
+                                <tr>
+                                    <td class="border border-slate-300 p-2"><strong>${r.discipline}</strong> (${r.category})</td>
+                                    <td class="border border-slate-300 p-2">${r.desc}</td>
+                                    <td class="border border-slate-300 p-2 text-center font-bold">${r.prob * r.impact}</td>
+                                    <td class="border border-slate-300 p-2">${r.mitigation} <br><span class="text-slate-500">PIC: ${r.pic} (${r.status})</span></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+
+                    ${(appData.uploadedDrawings && appData.uploadedDrawings.length > 0) ? `
+                        <h2 class="text-lg font-bold text-blue-900 border-b-2 border-blue-900 pb-2 mt-8 mb-4">LAMPIRAN 4: GAMBAR KERJA / FOTO HASIL ANALISIS AI</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            ${appData.uploadedDrawings.map(d => `
+                                <div class="border border-slate-300 p-2 rounded">
+                                    <img src="${d.dataUrl}" class="w-full h-44 object-contain bg-slate-50 border border-slate-200 mb-2">
+                                    <div class="text-[11px] font-bold text-slate-900">${d.name} (${d.discipline})</div>
+                                    <div class="text-[10px] text-slate-500">Upload: ${d.date} | ${d.summary || ''}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            document.getElementById('report-preview-body').innerHTML = reportHTML;
+            document.getElementById('print-area').innerHTML = reportHTML;
+            openModal('report-modal');
+        }
+
+        // --- 9B. AI DRAWING / PHOTO READER (GEMINI API) ---
+        window.handleAIDrop = function(event) {
+            event.preventDefault();
+            const dropzone = document.getElementById('ai-dropzone');
+            dropzone.classList.remove('border-brand-500', 'bg-brand-50');
+            if (event.dataTransfer.files && event.dataTransfer.files[0]) {
+                processAIImageFile(event.dataTransfer.files[0]);
+            }
+        };
+
+        window.handleAIImageSelect = function(event) {
+            if (event.target.files && event.target.files[0]) {
+                processAIImageFile(event.target.files[0]);
+            }
+        };
+
+        function processAIImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('Harap pilih file gambar (PNG, JPG, WEBP).', 'error');
+                return;
+            }
+            currentAIImageName = file.name;
+            currentAIImageMime = file.type;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                currentAIImageBase64 = dataUrl.split(',')[1];
+                document.getElementById('ai-image-preview').src = dataUrl;
+                document.getElementById('ai-image-filename').textContent = file.name;
+                document.getElementById('ai-upload-placeholder').classList.add('hidden');
+                document.getElementById('ai-image-preview-wrap').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        window.analyzeImageWithAI = async function() {
+            if (!currentAIImageBase64) {
+                showToast('Silakan upload gambar terlebih dahulu.', 'error');
+                return;
+            }
+            const discipline = document.getElementById('ai-discipline').value;
+            const context = document.getElementById('ai-context').value || 'Area proyek konstruksi';
+            const loadingEl = document.getElementById('ai-loading');
+            const btn = document.getElementById('btn-analyze-ai');
+
+            loadingEl.classList.remove('hidden');
+            btn.disabled = true;
+
+            const prompt = `Anda adalah insinyur Quality Control (QC) konstruksi senior. Analisis gambar proyek (${discipline}) ini dengan konteks: "${context}".
+Identifikasi item pekerjaan/elemen struktural, piping, atau elektrikal yang terlihat.
+Berikan estimasi volume realistis, satuan (m3, m2, kg, pcs, meter, joint), status inspeksi (HANYA pilih salah satu: "Terinspeksi", "Belum Terinspeksi", atau "On Progress"), persentase progres (0-100), dan catatan checklist QC.
+Kembalikan HANYA JSON valid dengan struktur:
+{
+  "summaryNote": "Ringkasan hasil pembacaan gambar dalam bahasa Indonesia",
+  "items": [
+    { "name": "Nama item", "volume": 12.5, "unit": "m3", "status": "Belum Terinspeksi", "progress": 100, "notes": "Catatan QC" }
+  ]
+}`;
+
+            try {
+                const apiKey = ""; // Disediakan otomatis oleh runtime Canvas
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: currentAIImageMime || "image/png", data: currentAIImageBase64 } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('Respons AI kosong');
+                currentAIAnalysis = JSON.parse(rawText);
+                renderAIResults();
+                showToast('Analisis gambar AI berhasil!', 'success');
+            } catch (err) {
+                loadDemoAIResult(true);
+                showToast('API tidak tersedia / mode offline. Menampilkan simulasi data pembacaan gambar.', 'info');
+            } finally {
+                loadingEl.classList.add('hidden');
+                btn.disabled = false;
+            }
+        };
+
+        window.loadDemoAIResult = function(silent = false) {
+            const discipline = document.getElementById('ai-discipline').value;
+            const samples = {
+                Civil: {
+                    summaryNote: "Teridentifikasi 4 elemen pekerjaan Sipil dari gambar kerja. Area bekisting sudah terverifikasi QC, pembesian siap inspeksi (Hold Point), dan pengecoran masih menunggu.",
+                    items: [
+                        { name: "Lantai Kerja K-100 Grid A1-B4", volume: 18.5, unit: "m3", status: "Terinspeksi", progress: 100, notes: "Elevasi & ketebalan sesuai shop drawing." },
+                        { name: "Bekisting Pondasi Pedestal F1-F8", volume: 42, unit: "m2", status: "Terinspeksi", progress: 100, notes: "Tie rod kuat, tidak ada celah bocor." },
+                        { name: "Pembesian Tulangan Utama D16", volume: 1850, unit: "kg", status: "Belum Terinspeksi", progress: 100, notes: "Cek jarak sengkang & selimut beton (Hold Point)." },
+                        { name: "Pengecoran Beton K-350", volume: 32, unit: "m3", status: "On Progress", progress: 45, notes: "Siapkan slump test & benda uji silinder." }
+                    ]
+                },
+                Piping: {
+                    summaryNote: "Teridentifikasi 4 item instalasi Piping & Mechanical dari isometrik. Material dan fit-up sudah selesai, pengelasan perlu NDT, dan hydrotest berjalan.",
+                    items: [
+                        { name: "Instalasi Pipa CS 6\" Sch.40", volume: 120, unit: "meter", status: "Terinspeksi", progress: 100, notes: "Mill cert & dimensi pipa sesuai." },
+                        { name: "Fit-up Spool & Flange 150#", volume: 12, unit: "joint", status: "Terinspeksi", progress: 100, notes: "Root gap & alignment OK." },
+                        { name: "Welding GTAW/SMAW Line 02", volume: 12, unit: "joint", status: "Belum Terinspeksi", progress: 100, notes: "Ajukan inspeksi visual & NDT/RT." },
+                        { name: "Painting & Insulation", volume: 65, unit: "m2", status: "On Progress", progress: 40, notes: "Cek ketebalan DFT primer coat." }
+                    ]
+                },
+                Electrical: {
+                    summaryNote: "Teridentifikasi 4 item Electrical. Pemasangan tray sudah diverifikasi QC, terminasi panel menunggu inspeksi, dan penarikan kabel sedang berlangsung.",
+                    items: [
+                        { name: "Cable Tray Galvanized 400mm", volume: 85, unit: "meter", status: "Terinspeksi", progress: 100, notes: "Support & grounding tray terpasang." },
+                        { name: "Penarikan Kabel NYY 4x70 mm²", volume: 160, unit: "meter", status: "On Progress", progress: 65, notes: "Cek bending radius kabel." },
+                        { name: "Terminasi Panel MDP & Gland Ex-d", volume: 8, unit: "pcs", status: "Belum Terinspeksi", progress: 100, notes: "Verifikasi torsi baut & label core." },
+                        { name: "Megger / Insulation Test 1000V", volume: 1, unit: "lot", status: "On Progress", progress: 30, notes: "Pastikan nilai > 100 MOhm." }
+                    ]
+                }
+            };
+            currentAIAnalysis = JSON.parse(JSON.stringify(samples[discipline] || samples.Civil));
+            renderAIResults();
+            if (!silent) showToast('Simulasi data pembacaan gambar dimuat.', 'info');
+        }
+
+        function renderAIResults() {
+            if (!currentAIAnalysis) return;
+            document.getElementById('ai-results-section').classList.remove('hidden');
+            document.getElementById('ai-qc-summary-note').innerHTML = `<strong><i class="fa-solid fa-clipboard-list mr-1 text-brand-600"></i>Ringkasan AI:</strong> ${currentAIAnalysis.summaryNote}`;
+
+            const tbody = document.getElementById('ai-items-tbody');
+            tbody.innerHTML = currentAIAnalysis.items.map((item, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-2">
+                        <input type="text" value="${item.name}" onchange="updateAIItem(${idx}, 'name', this.value)" class="w-full px-2 py-1 text-xs border border-slate-200 rounded font-medium">
+                    </td>
+                    <td class="p-2">
+                        <input type="number" step="0.1" value="${item.volume}" onchange="updateAIItem(${idx}, 'volume', parseFloat(this.value) || 0)" class="w-full px-2 py-1 text-xs border border-slate-200 rounded text-right font-semibold">
+                    </td>
+                    <td class="p-2">
+                        <input type="text" value="${item.unit}" onchange="updateAIItem(${idx}, 'unit', this.value)" class="w-full px-2 py-1 text-xs border border-slate-200 rounded">
+                    </td>
+                    <td class="p-2">
+                        <select onchange="updateAIItem(${idx}, 'status', this.value)" class="w-full px-2 py-1 text-xs font-semibold border border-slate-200 rounded">
+                            <option value="Terinspeksi" ${item.status === 'Terinspeksi' ? 'selected' : ''}>✅ Terinspeksi</option>
+                            <option value="Belum Terinspeksi" ${item.status === 'Belum Terinspeksi' ? 'selected' : ''}>⏳ Belum Terinspeksi</option>
+                            <option value="On Progress" ${item.status === 'On Progress' ? 'selected' : ''}>🔄 On Progress</option>
+                        </select>
+                    </td>
+                    <td class="p-2">
+                        <input type="number" min="0" max="100" value="${item.progress}" onchange="updateAIItem(${idx}, 'progress', Math.min(100, Math.max(0, parseInt(this.value) || 0)))" class="w-full px-2 py-1 text-xs border border-slate-200 rounded text-center font-bold">
+                    </td>
+                    <td class="p-2">
+                        <input type="text" value="${item.notes || ''}" onchange="updateAIItem(${idx}, 'notes', this.value)" class="w-full px-2 py-1 text-xs border border-slate-200 rounded">
+                    </td>
+                    <td class="p-2 text-center">
+                        <button onclick="removeAIItemRow(${idx})" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            recalcAISummary();
+        }
+
+        function updateAIItem(idx, field, value) {
+            currentAIAnalysis.items[idx][field] = value;
+            recalcAISummary();
+        }
+
+        function addAIItemRow() {
+            if (!currentAIAnalysis) return;
+            currentAIAnalysis.items.push({ name: 'Item Pekerjaan Baru', volume: 10, unit: 'm2', status: 'Belum Terinspeksi', progress: 100, notes: 'Perlu inspeksi QC' });
+            renderAIResults();
+        }
+
+        function removeAIItemRow(idx) {
+            currentAIAnalysis.items.splice(idx, 1);
+            renderAIResults();
+        }
+
+        function recalcAISummary() {
+            const items = currentAIAnalysis.items;
+            const totalItems = items.length || 1;
+            const volInsp = items.filter(i => i.status === 'Terinspeksi').reduce((s, i) => s + Number(i.volume || 0), 0);
+            const volUninsp = items.filter(i => i.status === 'Belum Terinspeksi').reduce((s, i) => s + Number(i.volume || 0), 0);
+            const volProg = items.filter(i => i.status === 'On Progress').reduce((s, i) => s + Number(i.volume || 0), 0);
+
+            const cntInsp = items.filter(i => i.status === 'Terinspeksi').length;
+            const cntUninsp = items.filter(i => i.status === 'Belum Terinspeksi').length;
+            const cntProg = items.filter(i => i.status === 'On Progress').length;
+
+            const pctInsp = Math.round((cntInsp / totalItems) * 100);
+            const pctUninsp = Math.round((cntUninsp / totalItems) * 100);
+            const pctProg = Math.max(0, 100 - pctInsp - pctUninsp);
+
+            document.getElementById('ai-kpi-inspected-pct').textContent = `${pctInsp}%`;
+            document.getElementById('ai-kpi-inspected-vol').textContent = `${cntInsp} Item | Est. Vol: ${volInsp.toFixed(1)}`;
+            document.getElementById('ai-bar-inspected').style.width = `${pctInsp}%`;
+
+            document.getElementById('ai-kpi-uninspected-pct').textContent = `${pctUninsp}%`;
+            document.getElementById('ai-kpi-uninspected-vol').textContent = `${cntUninsp} Item | Est. Vol: ${volUninsp.toFixed(1)}`;
+            document.getElementById('ai-bar-uninspected').style.width = `${pctUninsp}%`;
+
+            document.getElementById('ai-kpi-progress-pct').textContent = `${pctProg}%`;
+            document.getElementById('ai-kpi-progress-vol').textContent = `${cntProg} Item | Est. Vol: ${volProg.toFixed(1)}`;
+            document.getElementById('ai-bar-progress').style.width = `${pctProg}%`;
+
+            document.getElementById('ai-stack-inspected').style.width = `${pctInsp}%`;
+            document.getElementById('ai-stack-uninspected').style.width = `${pctUninsp}%`;
+            document.getElementById('ai-stack-progress').style.width = `${pctProg}%`;
+            document.getElementById('ai-total-items-label').textContent = `${items.length} item teridentifikasi`;
+
+            // Update Donut Chart
+            const ctx = document.getElementById('aiDonutChart').getContext('2d');
+            if (aiDonutChartInstance) aiDonutChartInstance.destroy();
+            aiDonutChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Terinspeksi', 'Belum Terinspeksi', 'On Progress'],
+                    datasets: [{
+                        data: [pctInsp, pctUninsp, pctProg],
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+                }
+            });
+        }
+
+        function applyAIResultsToProject() {
+            if (!currentAIAnalysis || !currentAIAnalysis.items.length) return;
+            const discipline = document.getElementById('ai-discipline').value;
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            const timeStr = now.toTimeString().slice(0, 5);
+            const dataUrl = currentAIImageBase64 ? `data:${currentAIImageMime};base64,${currentAIImageBase64}` : null;
+
+            let newNotifCount = 0;
+            currentAIAnalysis.items.forEach((item, idx) => {
+                // Tambah ke daftar tugas proyek agar Kurva S terupdate
+                appData.tasks.push({
+                    id: 'ai-t-' + Date.now() + '-' + idx,
+                    discipline: discipline,
+                    stage: 'AI Drawing',
+                    name: item.name,
+                    location: document.getElementById('ai-context').value || 'Dari Gambar AI',
+                    volume: `${item.volume} ${item.unit}`,
+                    weight: 5,
+                    progress: item.progress,
+                    holdPoint: item.status === 'Belum Terinspeksi',
+                    lastUpdate: dateStr
+                });
+
+                // Otomatis buat notifikasi QC untuk yang Belum Terinspeksi atau Terinspeksi
+                if (item.status === 'Belum Terinspeksi' || item.status === 'Terinspeksi') {
+                    appData.qcNotifications.unshift({
+                        id: 'ai-qc-' + Date.now() + '-' + idx,
+                        taskId: 'ai-task',
+                        discipline: discipline,
+                        stage: 'Hasil Baca Gambar AI',
+                        taskName: `${item.name} (${item.volume} ${item.unit})`,
+                        location: document.getElementById('ai-context').value || 'Sesuai Gambar',
+                        progress: item.progress,
+                        timestamp: `${dateStr} ${timeStr}`,
+                        status: item.status === 'Terinspeksi' ? 'Approved' : 'Pending',
+                        inspector: appData.projectInfo.inspector,
+                        notes: item.notes || 'Teridentifikasi otomatis oleh AI.',
+                        photoRef: currentAIImageName || 'Drawing_AI.png',
+                        photoData: dataUrl
+                    });
+                    if (item.status === 'Belum Terinspeksi') newNotifCount++;
+                }
+            });
+
+            // Simpan gambar untuk Lampiran Laporan A4
+            if (dataUrl) {
+                appData.uploadedDrawings.push({
+                    name: currentAIImageName || 'Gambar Proyek',
+                    discipline: discipline,
+                    date: dateStr,
+                    summary: currentAIAnalysis.summaryNote,
+                    dataUrl: dataUrl
+                });
+            }
+
+            saveData();
+            renderAll();
+            showToast(`Berhasil diterapkan! ${newNotifCount} notifikasi QC baru dibuat & gambar ditambahkan ke Lampiran Laporan.`, 'success');
+            switchTab('dashboard');
+        }
+// ... existing code ...
